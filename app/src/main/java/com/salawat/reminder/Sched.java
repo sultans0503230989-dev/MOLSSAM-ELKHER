@@ -2,11 +2,6 @@ package com.salawat.reminder;
 import android.app.*;import android.content.*;import android.media.AudioAttributes;import android.net.Uri;import android.os.Build;import org.json.*;import java.util.Calendar;
 public class Sched{
  static SharedPreferences P(Context c){return c.getSharedPreferences("p",0);}
- /* 98: علامة الكارت اللي أحمد قفله بـ«حسنا» — التذكير نفسه مايفتحش كارت تاني بعدها.
-    بتتخزن في الإعدادات عشان تفضل موجودة لو العملية اتقتلت ورجعت. */
- static void markClosed(Context c,int card){try{P(c).edit().putInt("clcard",card).apply();}catch(Throwable t){}}
- static boolean isClosedCard(Context c,int card){try{return card>=0&&P(c).getInt("clcard",-99)==card;}catch(Throwable t){return false;}}
- static void clearClosed(Context c){try{P(c).edit().remove("clcard").apply();}catch(Throwable t){}}
  static void channels(Context c){
   NotificationManager nm=c.getSystemService(NotificationManager.class);
   AudioAttributes aa=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
@@ -244,6 +239,9 @@ public class Sched{
    if(pm!=null&&!pm.isInteractive())return false;
    android.app.KeyguardManager km=(android.app.KeyguardManager)c.getSystemService(Context.KEYGUARD_SERVICE);
    if(km!=null&&km.isKeyguardLocked())return false;
+   /* 96: برنامجنا في الخلفية؟ النظام بيمنع فتح الشاشات من الخلفية إلا بإذن «العرض فوق التطبيقات».
+      لو الإذن مش موجود بنرجع false عشان «ملء الشاشة» يشتغل بدل محاولة فاشلة. */
+   if(!MainActivity.appFg){try{if(!android.provider.Settings.canDrawOverlays(c))return false;}catch(Throwable t){return false;}}
    return true;
   }catch(Throwable t){return true;}
  }
@@ -251,6 +249,44 @@ public class Sched{
  /* 90: ميعاد الاختفاء المتفق عليه لأي إشعار ليه 5 ثواني (تذكير / ساعة استجابة / ليلة الجمعة). */
  static volatile int lnId=-1;static volatile long lnTimeoutAt;
  static final android.os.Handler dh=new android.os.Handler(android.os.Looper.getMainLooper());
+ /* 93: كارت التذكير بيتفتح بس لما مفيش أي كارت حي على الشاشة.
+    - فيه كارت حي؟ الصلاة الجديدة بتتبدّل جواه في نفس الكارت (onNewIntent/swap)، مفيش فتح خالص.
+    - الكارت لسه بيتقفل؟ بنستنى لحد ما نافذته تختفي خلاص (isDestroyed) وبعدها بنفتح الجديد،
+      عشان مايبقاش فيه كارتين في نفس اللحظة ومايفضلش قديم مستخبي تحت الجديد.
+    - الصلوات اللي بتيجي وهي مستنية بتتجمع في خانة واحدة: آخر صلاة هي اللي تفتح. */
+ static final android.os.Handler chd=new android.os.Handler(android.os.Looper.getMainLooper());
+ static Runnable chr;static Context chc;static int chk,chTries,chnid;static String cht,chx;
+
+ /** 94: «حسنا» بتلغي أي فتح مستني في الخانة — الكارت مايرجعش يفتح تاني بعد ما أحمد يقفله. */
+ static void dropHeld(){if(chr!=null){chd.removeCallbacks(chr);chr=null;}}
+
+ /* 94: آخر كارت اتقفل بإيد أحمد. أي محاولة تفتح نفس الصلاة في خلال ثانيتين بعدها بتتجاهل
+    (البانر بيفضل زي ما هو) — عشان ضغطة «حسنا» واحدة تقفله نهائي. */
+ static int closedCard=-99;static long closedAt=0L;
+ static void markClosed(int card){closedCard=card;closedAt=System.currentTimeMillis();dropHeld();}
+
+ static void openCardWhenClear(Context c,int card,String t,String x,int nid){
+  chc=c.getApplicationContext();chk=card;cht=t;chx=x;chnid=nid;chTries=0;
+  if(chr!=null)chd.removeCallbacks(chr);
+  chr=()->{
+   if(chk==closedCard&&System.currentTimeMillis()-closedAt<2000L){chr=null;return;}
+   MainActivity h=MainActivity.cardHost;
+   boolean live=h!=null&&(h instanceof CardActivity)&&!h.isFinishing()&&!h.isDestroyed();
+   if(live&&MainActivity.cardResumed&&MainActivity.replaceCard(chk,cht,chx)){chr=null;return;}
+   /* 96: كارت حي بس مش قدام أحمد (ورا تطبيق تاني) → بنجيب الكارت قدام بالصلاة الجديدة،
+      مش بنكتب في كارت مستخبي. singleInstance بتخلي ده onNewIntent على نفس الكارت. */
+   if(live&&!MainActivity.cardResumed){
+    try{Intent ci=new Intent(chc,CardActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("card",chk).putExtra("nid",chnid);
+     if(chk<0){ci.putExtra("t",cht).putExtra("x",chx);}chc.startActivity(ci);}catch(Exception e){}
+    chr=null;return;}
+   if(live){try{h.finish();}catch(Throwable e){}}
+   /* لسه فيه نافذة قديمة؟ نستنى شوية (بحد أقصى ~3 ثواني) وبعدين نفتح */
+   if(h!=null&&!h.isDestroyed()){if(chTries++<30){chd.postDelayed(chr,100L);return;}}
+   try{Intent ci=new Intent(chc,CardActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("card",chk).putExtra("nid",chnid);
+    if(chk<0){ci.putExtra("t",cht).putExtra("x",chx);}chc.startActivity(ci);}catch(Exception e){}
+   chr=null;};
+  chd.postDelayed(chr,0L);
+ }
  static void notify(Context c,int id,String chan,String title,String body,int card){
   /* 79: نفس التنبيه (نفس النوع ونفس النص) في خلال 3 ثواني = حدث واحد اتنادى مرتين — مفيش إشعار تاني */
   String fp=id+"|"+chan+"|"+title+"|"+body;
@@ -261,7 +297,7 @@ public class Sched{
   channels(c);
   /* 38: رجّعنا سلوك 1.24 بالكامل — كارت أي تنبيه (تذكير/جمعة/استجابة/أذان) مايقفلش صوته.
      الإيقاف بقى على زرار «إيقاف الصوت» في الإشعار وعلى صفحة الأذان، مش على فتح الكارت. */
-  Intent i=new Intent(c,CardActivity.class).putExtra("card",card).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+  Intent i=new Intent(c,CardActivity.class).putExtra("card",card).putExtra("nid",id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
   /* 87: كارت التذكير لما يبان بيشيل بانر الإشعار (والنص والقناة ووقت الاختفاء مايتغيروش) */
   /* 79: نفس الإضافات بالظبط في الطريقين. قبل كده «ملء الشاشة» كان من غير t/x والفتح المباشر معاه،
      فالبصمة تختلف، فالكارت اللي بيتبني من التاني بيتحسب «محتوى جديد» ويتعاد تحميله ويطفى ويولّع. */
@@ -282,13 +318,17 @@ public class Sched{
   /* 91: كارت مفتوح على الشاشة؟ مفيش فتح خالص ومفيش «ملء الشاشة» — الصلاة الجديدة بتروح للكارت المفتوح
      يبدّلها في نفس الكارت. لو مفيش كارت حي، ساعتها بس بنفتح كارت جديد، وبطريق واحد بس. */
   boolean showCard=!base.equals("mute")&&!base.equals("sadhn");
-  /* 98: نفس التذكير اللي اتقفل بـ«حسنا»؟ الإشعار بيتعرض زي ما هو، والكارت مايفتحش تاني.
-     وأول تذكير تاني بيفتح كارت بيلغي العلامة، فالعلامة عمرها ما بتأثر على صلاة جديدة. */
-  if(showCard&&"rem".equals(chan)&&card>=0){
-   if(isClosedCard(c,card))showCard=false; else clearClosed(c);}
   MainActivity cardHostNow=MainActivity.cardHost;
-  boolean cardOpen=showCard&&cardHostNow!=null&&(cardHostNow instanceof CardActivity)&&!cardHostNow.isFinishing()&&!cardHostNow.isDestroyed();
-  if(showCard&&!cardOpen&&!canStartDirect(c))b.setFullScreenIntent(pi,true);
+  /* 96: «كارت مفتوح» = كارت حي وقدام أحمد فعلًا. كارت حي مستخبي ورا تطبيق تاني مش كارت مفتوح،
+     وإلا الصلاة كانت بتتكتب في كارت مش باين والشاشة تفضل على البانر بس. */
+  boolean cardOpen=showCard&&cardHostNow!=null&&(cardHostNow instanceof CardActivity)&&!cardHostNow.isFinishing()&&!cardHostNow.isDestroyed()&&MainActivity.cardResumed;
+  /* 92: الكارت المفتوح بياخد الصلاة الجديدة الأول. لو ما استقبلهاش (صفحة لسه بتفتح، أو الكارت بيتقفل)
+     بنعتبرها لسه محتاجة كارت — و«ملء الشاشة» بيفتحها. */
+  boolean swapped=cardOpen&&MainActivity.replaceCard(card,title,body);
+  if(showCard&&!swapped&&!canStartDirect(c)){
+   /* 96: «ملء الشاشة» بيتبعت مرة واحدة بس (FLAG_ONE_SHOT) — مايقدرش يعيد فتح الكارت بعد «حسنا». */
+   PendingIntent fsi=PendingIntent.getActivity(c,300+id,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_ONE_SHOT);
+   b.setFullScreenIntent(fsi,true);}
   /* 67: الإشعار بيقعد 5 ثواني من لحظة ما يطلع، وبعدها يتشال لوحده من غير ما أحمد يلمسه.
      التذكير وساعة استجابة وليلة الجمعة بس. الأذان والمهام سايبينهم زي ما هم: زرار «إيقاف الصوت»
      في الأذان لازم يفضل موجود طول ما الصوت شغال. */
@@ -296,6 +336,7 @@ public class Sched{
   /* 45: زرار «إيقاف الصوت» في إشعار صلوات الفتوحات بيظهر 5 ثواني وبعدين يتشال من الإشعار لوحده.
      باقي الإشعارات (الأذان / ليلة الجمعة / ساعة استجابة / المهام) الزرار فيها زي ما هو. */
   /* 53: زرار «إيقاف الصوت» اتشال من إشعار تذكير الصلوات نفسه (طلب أحمد). باقي الإشعارات زي ما هي. */
+  /* 95/96: إشعار التذكير من غير أي زرار خالص (كل حالاته: chan=rem)، وباقي الإشعارات زي ما هي. */
   if(!base.equals("mute")&&!"rem".equals(chan)){try{PendingIntent sp=PendingIntent.getBroadcast(c,800+id,new Intent(c,StopSnd.class).setAction("STOPSND"+id).putExtra("id",id),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
    b.addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(c,R.drawable.ic_stat_logo),"إيقاف الصوت",sp).build());}catch(Throwable t){}}
   long when=System.currentTimeMillis();
@@ -321,11 +362,10 @@ public class Sched{
      واحد فوق التاني (الكارت شفاف فالتاني بيبان جواه). القسمة: الشاشة مولّعة والجهاز مفتوح → فتح مباشر
      و«ملء الشاشة» مش بيشتغل في الحالة دي. الشاشة مطفية أو الجهاز مقفول → «ملء الشاشة» بس.
      (91: الحارس الزمني القديم وcardUp اتشالوا — القفل نفسه بقى هو الضمان، ومفيش فتح خالص والكارت مفتوح.) */
-  if(cardOpen){MainActivity.replaceCard(card,title,body);}
-  else if(showCard&&canStartDirect(c)){
-   /* 91: نفس مسار بطاقة المهام بالظبط — فتح واحد، من غير peek ولا إعادة نشر للإشعار. */
-   try{Intent ci=new Intent(c,CardActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("card",card);if(card<0){ci.putExtra("t",title).putExtra("x",body);}
-    c.startActivity(ci);}catch(Exception e){}}
+  if(!swapped&&showCard&&canStartDirect(c)){
+   /* 91: نفس مسار بطاقة المهام بالظبط — فتح واحد، من غير peek ولا إعادة نشر للإشعار.
+      92/93: لو الكارت القديم لسه بيتقفل، الصلاة بتستنى في خانة واحدة لحد ما نافذته تختفي. */
+   openCardWhenClear(c,card,title,body,id);}
   if(base.equals("juma"))playJuma(c);
   else if(base.equals("adhan")){String cp=customPath(c);if(cp!=null)Snd.playPath(c,cp,3);else Snd.play(c,adhanRes(c),3);}
   else if(!base.equals("mute")&&!base.equals("sadhn"))Snd.play(c,chan.equals("ist")?R.raw.istijaba:remRes(c),1);   // ساعة استجابة: الصوت اللي أحمد وافق عليه
@@ -443,9 +483,12 @@ public class Sched{
   if(quiet(p))return;
   try{JSONArray d=new JSONArray(p.getString("json","[]"));if(d.length()==0)return;
    int k="rnd".equals(p.getString("order","seq"))?(int)(Math.random()*d.length()):p.getInt("seq",0)%d.length();
-   /* 98: commit مش apply — العدّاد مايتوهش لو العملية اتقتلت بعد الإشعار على طول */
-   p.edit().putInt("seq",k+1).commit();
-   /* 98: أحمد طلب إن السطر يفضل زي ما هو — جسم الإشعار سطر ثابت، والصلاة في الكارت. */
+   p.edit().putInt("seq",k+1).commit();   /* 92: commit مش apply — العدّاد مايتوهش لو العملية اتقتلت بعد الإشعار */
+   /* 84: نص الإشعار مايحملش نص الصلاة. البانر كان بيعرض نص الصلاة والكارت بيعرضها تحته، فالصلاة
+      كانت بتبان مرتين. بقى سطر ثابت بس + اسم البرنامج، والكارت بيفضل يعرض الصلاة زي ما هي. */
+   /* 95: جسم الإشعار بقى نص الصلاة نفسه اللي الكارت بيعرضه — العنوان زي ما هو.
+      (قبل كده كان سطر ثابت «صلوا عليه وسلموا تسليمًا» من نسخة 84، وأحمد عايز الصلاة نفسها في البانر.) */
+   /* 99: أحمد طلب إن البانر يفضل سطر ثابت — نص الصلاة في الكارت بس. */
    notify(c,1,"rem","صلوات الفتوحات ﷺ","صلوا عليه وسلموا تسليمًا",k);}catch(Exception e){}
  }
 }

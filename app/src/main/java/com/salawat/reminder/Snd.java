@@ -2,7 +2,7 @@ package com.salawat.reminder;
 import android.content.Context;import android.content.SharedPreferences;import android.media.*;import android.os.PowerManager;
 /** One player for every app sound: alarm stream, volume to max while it plays (restored after), exclusive audio focus. */
 public class Snd{
- static MediaPlayer mp;static int prio=0,res=0;static boolean boosted=false;static AudioFocusRequest fr;static PowerManager.WakeLock wl;static AudioManager.OnAudioFocusChangeListener fl;
+ static MediaPlayer mp;static int prio=0,res=0;static boolean boosted=false;static AudioFocusRequest fr;static PowerManager.WakeLock wl;static AudioManager.OnAudioFocusChangeListener fl;static int lostN=0;
  static SharedPreferences P(Context c){return c.getSharedPreferences("p",0);}
  static boolean headphones(AudioManager am){
   try{for(AudioDeviceInfo d:am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)){int t=d.getType();
@@ -10,6 +10,25 @@ public class Snd{
   return false;}
  static boolean active(){return mp!=null;}
  static boolean playing(int r){return mp!=null&&res==r;}
+ /** 100: الأذان شغال دلوقتي؟ (أولوية 3 = الأذان) */
+ static synchronized boolean adhanOn(){return mp!=null&&prio==3;}
+ /** 100: الأذان مايتقطعش لما التطبيق نفسه يسحب منه الصوت (بطاقة التذكير بتشغّل صوتها).
+  *  بنستعيد التركيز بعد لحظة ونكمّل الأذان، وبنقفل بس لو الصوت مش أذان أو إحنا في مكالمة أو التركيز مش راجع. */
+ static void onLoss(final Context c){
+  new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable(){public void run(){
+   synchronized(Snd.class){
+    if(mp==null)return;
+    if(prio!=3){finish(c,mp);return;}
+    boolean call=false;try{call=Sched.inCall(c);}catch(Throwable t){}
+    if(call||lostN>=8){finish(c,mp);return;}
+    try{
+     AudioManager am=c.getSystemService(AudioManager.class);
+     if(am!=null&&fr!=null&&am.requestAudioFocus(fr)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){lostN++;return;}
+    }catch(Throwable t){}
+    finish(c,mp);
+   }
+  }},700L);
+ }
  /** restore the level saved before the boost, unless the user changed it meanwhile */
  static void restore(Context c){
   try{SharedPreferences p=P(c);if(!p.getBoolean("vb_on",false))return;
@@ -64,12 +83,12 @@ public class Snd{
     try{mp.setOnCompletionListener(null);mp.setOnErrorListener(null);mp.stop();mp.release();}catch(Exception e){}mp=null;}
    AudioAttributes aa=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
    if(fr==null){final Context ac=c.getApplicationContext();
-    fl=ch->{if(ch==AudioManager.AUDIOFOCUS_LOSS)stop(ac);};
+    fl=ch->{if(ch==AudioManager.AUDIOFOCUS_LOSS)onLoss(ac);};
     fr=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE).setAudioAttributes(aa).setWillPauseWhenDucked(true).setOnAudioFocusChangeListener(fl,new android.os.Handler(android.os.Looper.getMainLooper())).build();
     am.requestAudioFocus(fr);}
    boost(c,am);
    if(wl==null){wl=c.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"salawat:snd");}
-   final MediaPlayer m=new MediaPlayer();mp=m;prio=p;res=r;
+   final MediaPlayer m=new MediaPlayer();mp=m;prio=p;res=r;lostN=0;
    m.setAudioAttributes(aa);
    android.content.res.AssetFileDescriptor f=c.getResources().openRawResourceFd(r);m.setDataSource(f.getFileDescriptor(),f.getStartOffset(),f.getLength());f.close();
    final Context ac2=c.getApplicationContext();
@@ -78,7 +97,7 @@ public class Snd{
    try{wl.acquire(m.getDuration()+8000L);}catch(Exception e){}
    m.start();
    final Context ac3=ac2;new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->{synchronized(Snd.class){if(mp==m)finish(ac3,m);}},m.getDuration()+4000L);
-  }catch(Exception e){try{if(mp!=null)finish(c.getApplicationContext(),mp);else{restore(c);}}catch(Exception x){}}
+  }catch(Exception e){try{if(mp!=null&&prio<=p)finish(c.getApplicationContext(),mp);else if(mp==null)restore(c);}catch(Exception x){}}
  }
 
  /** نفس play() لكن من ملف على الجهاز (أذان المستخدم). */
@@ -90,12 +109,12 @@ public class Snd{
     try{mp.setOnCompletionListener(null);mp.setOnErrorListener(null);mp.stop();mp.release();}catch(Exception e){}mp=null;}
    AudioAttributes aa=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
    if(fr==null){final Context ac=c.getApplicationContext();
-    fl=ch->{if(ch==AudioManager.AUDIOFOCUS_LOSS)stop(ac);};
+    fl=ch->{if(ch==AudioManager.AUDIOFOCUS_LOSS)onLoss(ac);};
     fr=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE).setAudioAttributes(aa).setWillPauseWhenDucked(true).setOnAudioFocusChangeListener(fl,new android.os.Handler(android.os.Looper.getMainLooper())).build();
     am.requestAudioFocus(fr);}
    boost(c,am);
    if(wl==null){wl=c.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"salawat:snd");}
-   final MediaPlayer m=new MediaPlayer();mp=m;prio=p;res=-1;
+   final MediaPlayer m=new MediaPlayer();mp=m;prio=p;res=-1;lostN=0;
    m.setAudioAttributes(aa);
    m.setDataSource(path);
    final Context ac2=c.getApplicationContext();
@@ -104,6 +123,6 @@ public class Snd{
    try{wl.acquire(m.getDuration()+8000L);}catch(Exception e){}
    m.start();
    final Context ac3=ac2;new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->{synchronized(Snd.class){if(mp==m)finish(ac3,m);}},m.getDuration()+4000L);
-  }catch(Exception e){try{if(mp!=null)finish(c.getApplicationContext(),mp);else{restore(c);}}catch(Exception x){}}
+  }catch(Exception e){try{if(mp!=null&&prio<=p)finish(c.getApplicationContext(),mp);else if(mp==null)restore(c);}catch(Exception x){}}
  }
 }

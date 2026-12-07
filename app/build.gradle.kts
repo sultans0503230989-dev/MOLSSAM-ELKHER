@@ -14,8 +14,8 @@ android {
         applicationId = "com.salawat.reminder"
         minSdk = 26
         targetSdk = 34
-        versionCode = 98
-        versionName = "1.65"
+        versionCode = 101
+        versionName = "1.18"
     }
     signingConfigs {
         if (ksPath != null) {

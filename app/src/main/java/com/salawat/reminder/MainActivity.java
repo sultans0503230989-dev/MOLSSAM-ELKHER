@@ -4,6 +4,14 @@ public class MainActivity extends Activity{
  /** 91: الكارت الوحيد على الشاشة. القفل هو cardHost نفسه: بيتنقل للكارت الجديد بس لما القديم يكون بيتقفل،
      ومابيتفكّش في onDestroy — فمفيش لحظة القفل فاضي وكارت لسه على الشاشة. */
  static volatile MainActivity cardHost;
+ /* 93: كل الكروت الحية اللي في العملية. لو ظهر كارت جديد لأي سبب، القديم بيتقفل فورًا —
+    عشان مايبقاش فيه كارتين على الشاشة ولا كارت قديم مستخبي تحت الجديد. */
+ static final java.util.ArrayList<MainActivity> CARDS=new java.util.ArrayList<>();
+ /* 96: الكارت ده قدام أحمد فعلًا دلوقتي؟ (resumed). كارت لسه حي بس مستخبي ورا تطبيق تاني
+    مش بنكتب فيه الصلاة — كان ده سبب إن الكارت مايفتحش خالص والبانر بس اللي يبان. */
+ static volatile boolean cardResumed;
+ /* 96: فيه شاشة من برنامجنا قدام أحمد دلوقتي؟ من غيرها فتح الكارت من الخلفية بيتلغى عند النظام. */
+ static volatile boolean appFg;
  /* 91: مفيش أي كارت تاني في التطبيق. الصلاة الجديدة بتتكتب جوه الكارت المفتوح نفسه. */
  // 17: المسبحة العايمة تختفي طول ما فيه أي شاشة من التطبيق في المقدمة (الرئيسية أو بطاقة الصلوات أو أي شاشة جاية)
  static int actN; static boolean lcReg;
@@ -75,22 +83,32 @@ public class MainActivity extends Activity{
    cm.setPrimaryClip(android.content.ClipData.newPlainText("link",s==null?"":s));
   }catch(Throwable t){}
  }
- protected void onPause(){super.onPause();tbUnreg();try{if(br!=null)br.pvStopAll();}catch(Throwable t){}}
+ protected void onPause(){super.onPause();appFg=false;if(this instanceof CardActivity&&cardHost==this)cardResumed=false;tbUnreg();try{if(br!=null)br.pvStopAll();}catch(Throwable t){}/* 101: البرنامج بيروح للخلفية → نبعت ضغطات العدّاد */try{Counter.flushNow(this);}catch(Throwable t){}}
  @Override protected void onDestroy(){
   /* 91: القفل مابيتفكّش هنا، ومفيش أي كارت بيتفتح من جوه onDestroy — عشان النافذة القديمة تكون اختفت خلاص.
-     الكارت اللي بعده هو اللي بياخد القفل في onCreate. */
+     الكارت اللي بعده هو اللي بياخد القفل في onCreate.
+     93: بنشيل الكارت من سجل الكروت الحية — اللي بعده بيتأكد إن مفيش نافذة قديمة قبل ما يفتح. */
+  if(this instanceof CardActivity){synchronized(MainActivity.class){CARDS.remove(this);}}
   super.onDestroy();
  }
  int cardIdx(){return getIntent().getIntExtra("card",-2);}
  protected void onCreate(Bundle b){
-  super.onCreate(b);if(getIntent()!=null&&getIntent().getBooleanExtra("stopSound",false)){try{Sched.stopAll(this);}catch(Throwable t){}}Snd.recover(this);watch(this);final boolean cd=this instanceof CardActivity;if(!cd)Sched.channels(this);
+  super.onCreate(b);if(getIntent()!=null&&getIntent().getBooleanExtra("stopSound",false)){try{Sched.stopAll(this);}catch(Throwable t){}}Snd.recover(this);watch(this);try{Counter.resume(this);}catch(Throwable t){}final boolean cd=this instanceof CardActivity;if(!cd)Sched.channels(this);
   /* 88: كارت واحد بس، قفل صارم. أي كارت تاني بيقفل نفسه قبل ما يرسم حاجة، ومحتوى الكارت
      المفتوح ثابت — مايتغيرش ولا بيتعملّه تحميل جديد وهو ظاهر. */
   /* 91: القفل بيتنقل للكارت الجديد بس. فيه كارت حي على الشاشة؟ الكارت الجديد يقفل نفسه قبل ما يرسم.
      القديم بيتقفل خلاص؟ الجديد ياخد القفل مكانه — من غير لحظة القفل فاضي والقديم لسه ظاهر. */
   if(cd){synchronized(MainActivity.class){
-   MainActivity prev=cardHost;
-   if(prev!=null&&prev!=this&&!prev.isFinishing()&&!prev.isDestroyed()){try{finish();}catch(Throwable t){}return;}
+   /* 93: الأول نقفل أي كارت تاني لسه حي (لو حصل أصلًا)، وبعدين ناخد القفل. */
+   /* 97: ظهور البطاقة مرتين — لو فيه بطاقة حية على الشاشة، هي اللي تفضل (مش بتتقفل وتتفتح بدلها).
+      النسخة الجديدة بتسلّم محتواها للبطاقة الموجودة (لو نفس المحتوى مفيش أي تغيير) وتقفل نفسها
+      من غير أي أنيميشن، فمفيش «قفل وفتح» ظاهر قدام المستخدم. */
+   MainActivity keep=null;
+   for(MainActivity m:new java.util.ArrayList<>(CARDS)){if(m!=this&&!m.isFinishing()&&!m.isDestroyed()){keep=m;break;}}
+   if(keep!=null){final MainActivity kk=keep;final int fc=cardIdx();final String ft=getIntent().getStringExtra("t"),fx=getIntent().getStringExtra("x");
+    try{kk.runOnUiThread(()->{try{kk.applyCard(fc,ft,fx);}catch(Throwable e){}});}catch(Throwable e){}
+    try{finish();overridePendingTransition(0,0);}catch(Throwable e){}return;}
+   CARDS.add(this);
    cardHost=this;}}
   /* 71: كارت الصلاة لازم يبان والشاشة مقفولة (كان بيطلع ورا شاشة القفل وأحمد مايشوفهوش) */
   if(cd){try{if(android.os.Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true);}else{getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);}}catch(Throwable t){}}
@@ -173,6 +191,9 @@ public class MainActivity extends Activity{
  boolean mshown;void showMain(){if(mshown)return;mshown=true;w.animate().alpha(1f).setDuration(100).start();}
  boolean shown;
  void showCard(){if(shown)return;/* 80: كارت مش صاحب الشاشة مايعرضش نفسه */if(this instanceof CardActivity&&cardHost!=this){try{finish();}catch(Throwable t){}return;}shown=true;
+  /* 96: الكارت ظهر على الشاشة — الإشعار بيتشال في نفس اللحظة، فالصلاة مايبقاش ليها نسختين
+     على الشاشة (كارت + بانر). ولو الكارت ماظهرش، الإشعار بيفضل زي ما هو ويختفي بعد 5 ثواني. */
+  if(this instanceof CardActivity){try{int nid=getIntent().getIntExtra("nid",-1);if(nid>0)getSystemService(android.app.NotificationManager.class).cancel(nid);}catch(Throwable t){}}
   /* 82: المحتوى جاهز في اللحظة دي، مفيش داعي نستنى */w.postDelayed(()->w.animate().alpha(1f).setDuration(120).start(),0);}
  String sig(Intent i){return i.getIntExtra("card",-2)+"|"+i.getStringExtra("t")+"|"+i.getStringExtra("x");}
  String lastSig;
@@ -194,9 +215,10 @@ public class MainActivity extends Activity{
  }
  void applyCard(int c,String t,String x){
   if(!(this instanceof CardActivity)||cardHost!=this)return;
-  String ns=c+"|"+t+"|"+x;
+  final String ns=c+"|"+t+"|"+x;
   if(ns.equals(lastSig))return;               /* نفس اللي على الشاشة → مفيش أي حاجة */
-  lastSig=ns;
+  /* 92: lastSig مابيتحطش غير لما الصفحة تأكد إنها كتبت الصلاة الجديدة. لو ما كتبتهاش،
+     الصلاة تفضل «محتاجة تبديل» وتتجرّب تاني بدل ما تضيع. */
   try{Intent ni=new Intent(getIntent()).putExtra("card",c);
    if(c>=0){ni.removeExtra("t");ni.removeExtra("x");}
    else{ni.putExtra("t",t).putExtra("x",x);}
@@ -204,13 +226,15 @@ public class MainActivity extends Activity{
   String call=c>=0
    ?"window.__cardSwap&&window.__cardSwap("+c+")"
    :"window.__cardSwapText&&window.__cardSwapText("+org.json.JSONObject.quote(t==null?"":t)+","+org.json.JSONObject.quote(x==null?"":x)+")";
-  swapJs(call,0);
+  swapJs(call,0,ns);
  }
- /** بينادي دالة التبديل جوه الصفحة. لو الصفحة مش جاهزة بعد، بيجرّب مرتين تانيين — ومش بيعمل أي حاجة تانية. */
- void swapJs(final String call,final int attempt){
+ /** بينادي دالة التبديل جوه الصفحة. لو الصفحة لسه بتفتح، بيفضل يجرّب لحد حوالي 5 ثواني،
+  *  ومارك «اتبدّلت» بيتحط بس لما الصفحة ترد true (92/93). */
+ void swapJs(final String call,final int attempt,final String ns){
   try{w.evaluateJavascript(call,(String r)->{
    boolean ok=r!=null&&r.indexOf("true")>=0;
-   if(!ok&&attempt<2)new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->swapJs(call,attempt+1),250);
+   if(ok){lastSig=ns;return;}
+   if(attempt<39&&!isFinishing()&&!isDestroyed())new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->swapJs(call,attempt+1,ns),250);
   });}catch(Throwable e){}
  }
 
@@ -286,7 +310,7 @@ public class MainActivity extends Activity{
  void tbUnreg(){if(tbrx==null)return;try{unregisterReceiver(tbrx);}catch(Throwable t){}tbrx=null;}
  int next=0;
  boolean pendOv=false;   // مستني إذن العرض فوق التطبيقات عشان المسبحة العايمة تشتغل
- protected void onResume(){super.onResume();try{TasbihService.appFg(this,true);}catch(Throwable t){}try{tbReg();}catch(Throwable t){}if(next>0){int n=next;next=0;step(n);}try{if(pendOv&&Tasbih.canDraw(this)){pendOv=false;Tasbih.on(this,true);Tasbih.start(this);try{js("window.__tbOvPaint&&window.__tbOvPaint()");}catch(Throwable t){}}}catch(Throwable t){}}
+ protected void onResume(){super.onResume();appFg=true;if(this instanceof CardActivity&&cardHost==this)cardResumed=true;try{TasbihService.appFg(this,true);}catch(Throwable t){}try{tbReg();}catch(Throwable t){}if(next>0){int n=next;next=0;step(n);}try{if(pendOv&&Tasbih.canDraw(this)){pendOv=false;Tasbih.on(this,true);Tasbih.start(this);try{js("window.__tbOvPaint&&window.__tbOvPaint()");}catch(Throwable t){}}}catch(Throwable t){}}
  void dlg(String t,String msg,String btn,Runnable go,int after){
   new android.app.AlertDialog.Builder(this).setTitle(t).setMessage(msg).setCancelable(true)
    .setPositiveButton(btn,(d,i)->{next=after;try{go.run();}catch(Exception e){next=0;step(after);}})
@@ -412,14 +436,24 @@ public class MainActivity extends Activity{
   @JavascriptInterface public double nextRem(){SharedPreferences q=Sched.P(MainActivity.this);return q.getBoolean("run",false)?(double)q.getLong("nextRem",0):0;}
   @JavascriptInterface public int jumaState(){return Sched.jumaState(MainActivity.this);}
   @JavascriptInterface public int jumaToggle(){return Sched.jumaToggle(MainActivity.this);}
-  @JavascriptInterface public void close(){if(MainActivity.this instanceof CardActivity){Sched.stopJuma(MainActivity.this);
+  @JavascriptInterface public void close(){
+   /* 101: «حسنا» على كارت الصلاة = صلاة واحدة على النبي في العدّاد المشترك.
+      كارت الصلاة هو الوحيد اللي ليه رقم (card>=0)؛ كارت الاستجابة/الجمعة رقمه -1 فمش بيتحسب. */
+   try{if(MainActivity.this.cardIdx()>=0)Counter.add(MainActivity.this,"salawat",1);}catch(Throwable t){}
+   if(MainActivity.this instanceof CardActivity){Sched.stopJuma(MainActivity.this);
    /* 68: «حسنا» في كارت ساعة استجابة بيقفل الصوت زي كارت التذكير */
    Sched.stopIst(MainActivity.this);
-   /* 98: الكارت اللي بيتقفل بـ«حسنا» بيتسجل، عشان نفس التذكير مايفتحش كارت تاني لوحده. */
-   try{int cc=getIntent().getIntExtra("card",-2);if(cc>=0)Sched.markClosed(MainActivity.this,cc);}catch(Throwable t){}
-  }runOnUiThread(()->finish());}
+   /* 94: الإشعار اللي فتح الكارت بيتشال معاه، وأي فتح مستني في الخانة بيتلغي.
+      كان الكارت بيرجع يفتح مرة تانية بنفس الصلاة بعد «حسنا» — من نفس الإشعار اللي لسه شغال. */
+   try{int nid=getIntent().getIntExtra("nid",-1);if(nid>0)getSystemService(android.app.NotificationManager.class).cancel(nid);}catch(Throwable t){}
+   Sched.markClosed(getIntent().getIntExtra("card",-2));}
+  runOnUiThread(()->{try{finishAndRemoveTask();}catch(Throwable t){try{finish();}catch(Throwable x){}}});}
   @JavascriptInterface public void istijaba(){}
-  @JavascriptInterface public void speak(){if(Sched.P(MainActivity.this).getBoolean("mute",false))return;try{android.media.MediaPlayer mp=android.media.MediaPlayer.create(MainActivity.this,Sched.remRes(Sched.remSound(MainActivity.this)));mp.setOnCompletionListener(x->x.release());mp.start();}catch(Exception x){}}
+  /* 100: وقت الأذان صوت التذكير بيتكتم — البطاقة تظهر زي ما هي بالظبط، والأذان يكمل */
+  @JavascriptInterface public void speak(){if(Sched.P(MainActivity.this).getBoolean("mute",false))return;
+   try{if(Snd.adhanOn())return;}catch(Throwable t){}
+   try{android.media.MediaPlayer mp=android.media.MediaPlayer.create(MainActivity.this,Sched.remRes(Sched.remSound(MainActivity.this)));mp.setOnCompletionListener(x->x.release());mp.start();}catch(Exception x){}}
+  @JavascriptInterface public boolean adhanOn(){try{return Snd.adhanOn();}catch(Throwable t){return false;}}
   @JavascriptInterface public boolean overlayState(){try{return Tasbih.on(MainActivity.this)&&Tasbih.canDraw(MainActivity.this);}catch(Throwable t){return false;}}
   @JavascriptInterface public void overlayAsk(){runOnUiThread(()->{try{startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));}catch(Throwable t){}});}
   @JavascriptInterface public void overlaySet(boolean on){try{
@@ -438,6 +472,11 @@ public class MainActivity extends Activity{
   @JavascriptInterface public void openBattery(){runOnUiThread(()->{try{startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,Uri.parse("package:"+getPackageName())));}catch(Throwable t){}});}
   @JavascriptInterface public void overlaySkin(String s){try{Tasbih.skin(MainActivity.this,s);TasbihService.restyleAll();}catch(Throwable t){}}
   @JavascriptInterface public void adhkSet(String json){try{org.json.JSONArray a=new org.json.JSONArray(json);java.util.ArrayList<String> l=new java.util.ArrayList<String>();for(int i=0;i<a.length();i++)l.add(a.optString(i,""));Tasbih.setList(MainActivity.this,l);}catch(Throwable t){}}
+  /* ===== 101: العدّاد المشترك مع المسبحة ===== */
+  /** ضغطة في المسبحة: بنبعت اسم الذكر زي ما هو، والتحويل للمفتاح في Counter. */
+  @JavascriptInterface public void counterAdd(String dhikr){try{Counter.addDhikr(MainActivity.this,dhikr,1);}catch(Throwable t){}}
+  /** الصفحة بتتقفل أو الزائر بيسيبها → نبعت اللي متجمّع حالًا. */
+  @JavascriptInterface public void counterFlush(){try{Counter.flushNow(MainActivity.this);}catch(Throwable t){}}
   @JavascriptInterface public String tbState(){try{TbState s=Tasbih.load(MainActivity.this);
     org.json.JSONObject o=new org.json.JSONObject();org.json.JSONArray a=new org.json.JSONArray();
     for(String x:s.list)a.put(x);

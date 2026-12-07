@@ -327,6 +327,8 @@ public class TasbihService extends Service {
     void bump() {
         st.bump();
         Tasbih.store(this, st);
+        /* 101: ضغطة المسبحة العايمة بتتحسب في العدّاد المشترك زي ضغطة الصفحة بالظبط */
+        Counter.addDhikr(this, st.cur(), 1);
         paint();
         vib(18);
         ping();
