@@ -1,0 +1,146 @@
+<body>
+<div id="inapp"><img src="@@LOGO@@" alt=""><div class="col"><div class="ttl2">صلوات الفتوحات <i>• الآن</i></div><div class="msg">﴿ صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا ﴾</div></div><button type="button" id="inx" aria-label="إغلاق">✕</button></div>
+<div class="glow"></div>
+
+<div class="pg on" id="pg-main">
+ <div class="top"><img class="hlogo2" src="@@LOGO@@" alt=""><div><h1>صلوات الفتوحات</h1><div class="sub">على نبينا سيد السادات <span class="pbuh">ﷺ</span></div></div></div>
+ <div id="ist" hidden></div>
+ <div class="ringwrap" id="ringtap" role="button" aria-label="ابدأ أو أوقف التذكير">
+  <svg viewBox="0 0 430 430"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdf0c8"/><stop offset=".55" stop-color="#e0be6c"/><stop offset="1" stop-color="#b98f36"/></linearGradient></defs>
+  <circle cx="215" cy="215" r="190" fill="none" stroke="var(--ringbg)" stroke-width="14"/>
+  <circle id="ringarc" cx="215" cy="215" r="190" fill="none" stroke="url(#gg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="1194" stroke-dashoffset="1194" transform="rotate(158.4 215 215)"/></svg>
+  <div class="center"><b class="gold" id="ringn">0</b><i>صلاة اليوم</i></div>
+ </div>
+ <div id="status">اضغط على الحلقة للبدء</div><div id="ivl"></div>
+ <div class="chips" id="chips"></div>
+ <select id="preset" class="hsel" aria-label="المدة"><option value="1">دقيقة</option><option value="5">5 دقائق</option><option value="10">10 دقائق</option><option value="0">مخصص</option></select>
+ <div id="custbox" style="display:none"><div class="grp"><i>الوقت المخصص بالدقائق</i><div class="stp"><button type="button" id="mplus">+</button><input id="mins" type="number" min="1" max="1440" value="30" inputmode="numeric"><button type="button" id="mminus">−</button></div></div></div>
+ <div class="rest"><div class="r1"><div><div class="rt">فترة راحة</div><div class="rs">الصلاة عليه حياة</div></div><label class="sw"><input type="checkbox" id="qon"></label></div>
+  <div class="r2"><span class="lb">من</span><input type="time" id="qf" value="23:00"><span class="lb">إلى</span><input type="time" id="qt" value="00:00"></div></div>
+ <div class="stats" id="statp" data-go="zekr" data-sc="cnts" style="cursor:pointer"><div><b id="st2">0</b><span>هذا الأسبوع</span><button type="button" class="rz" data-rz="w">تصفير</button></div><div><b id="st3">0</b><span>هذا الشهر</span><button type="button" class="rz" data-rz="m">تصفير</button></div><div><b id="st4">0</b><span>كل صلواتك</span><button type="button" class="rz" data-rz="all">تصفير</button></div><span id="st1" style="display:none">0</span></div>
+ <button class="btn" id="go" type="button" hidden>ابدأ التذكير</button>
+ <button class="btn2" id="perm" type="button" hidden>السماح بالإشعارات والتنبيهات</button>
+ <div class="rowb"><button type="button" class="cta2" id="stb">تشغيل الذكر</button><button type="button" class="cta" id="mut">كتم التنبيهات</button></div>
+ <div id="ntfwarn" hidden><span>لازم تفعّل صلاحيات الإشعارات والعرض فوق التطبيقات عشان كارت التذكير يظهر على الشاشة.</span><button type="button" id="ntfFix">فتح الإعدادات</button></div>
+ <div class="foot">الصلاة على النبي ﷺ</div>
+ <div class="credit" dir="ltr">Molssam Elkher</div>
+</div>
+
+<div class="pg" id="pg-menu">
+ <div class="hd"><button type="button" class="back" data-back>›</button><div class="t">القائمة</div><div class="sp"></div></div>
+ <div class="nav">
+  <button type="button" data-go="zekr">الذكر</button><button type="button" data-go="mine">صلواتي</button>
+  <button type="button" data-go="all">كل الصلوات</button><button type="button" data-go="friday">ليلة الجمعة</button>
+  <button type="button" data-go="books">الكتب</button><button type="button" data-go="theme">الألوان</button>
+  <button type="button" data-go="set">الإعدادات</button><button type="button" data-go="prayer">مواقيت الصلاة</button>
+ </div>
+</div>
+<div class="pg" id="pg-zekr">
+ <div class="hd"><button class="back" type="button" data-back>›</button><div class="t">الذكر</div><div class="sp"></div></div>
+ <div class="zcard"><div class="txt">اللهم صل وسلم<br>على نبينا محمد</div></div>
+ <div class="cbox"><div class="crw"><div class="cnt"><b id="zn">0</b><i>من 100</i></div><button class="reset" id="zreset" type="button">تصفير</button></div><div class="zbar"><i id="zbar"></i></div></div>
+ <div class="row2"><button class="acc" type="button" data-go="mine" data-add="1">＋ إضافة صلاة</button><button type="button" data-go="all">أذكار تانية</button></div>
+ <button class="btn" id="zgo" type="button" style="margin-top:14px">صل على النبي</button>
+ <div class="foot" id="zfoot"></div>
+  <div class="panel" id="cnts"><div class="sec">عدّاد الصلاة على النبي</div>
+   <div class="prow"><div class="pn">اليوم</div><div class="pt" id="c_d">0</div><button type="button" class="bell" data-rs="d">تصفير</button></div>
+   <div class="prow"><div class="pn">هذا الأسبوع</div><div class="pt" id="c_w">0</div><button type="button" class="bell" data-rs="w">تصفير</button></div>
+   <div class="prow"><div class="pn">هذا الشهر</div><div class="pt" id="c_m">0</div><button type="button" class="bell" data-rs="m">تصفير</button></div>
+   <div class="prow"><div class="pn">الإجمالي</div><div class="pt" id="c_t">0</div><button type="button" class="bell" data-rs="t">تصفير</button></div>
+   <button type="button" class="btn2" id="rsall" style="margin-top:12px">تصفير الكل</button><div class="note" id="rsmsg"></div></div>
+</div>
+
+<div class="pg" id="pg-mine">
+ <div class="hd"><button class="back" type="button" data-back>›</button><div class="t">صلواتي</div><div class="sp"></div></div>
+ <div class="pgsub">صلواتك الخاصة تعدّلها أو تحذفها من هنا</div>
+ <div id="clist"></div>
+ <details class="panel" id="addp">
+<summary>＋ إضافة صلاة جديدة</summary>
+<div class="addbody">
+<input type="text" id="ct" placeholder="عنوان الصلاة (مثال: صلاتي)" maxlength="40">
+<textarea id="cx" rows="4" placeholder="اكتب نص الصلاة هنا" maxlength="600"></textarea>
+<input type="text" id="cs" placeholder="المصدر أو الاسم (اختياري)" maxlength="60">
+<button class="btn" id="cadd">إضافة الصلاة</button>
+<div id="cmsg"></div>
+</div>
+</details>
+ <details class="panel" id="bkp"><summary>💾 نسخة احتياطية</summary>
+<div class="addbody"><div class="pgsub" style="margin:0 0 8px">تصدير صلواتك واستعادتها في أي وقت</div><button class="btn2" id="bk" style="margin-top:0">تصدير</button>
+<textarea id="bkt" rows="3" placeholder="الصق النسخة الاحتياطية هنا للاستعادة"></textarea>
+<button class="btn2" id="rs">استعادة</button><div id="bmsg"></div></div>
+</details>
+ <button class="btn" type="button" data-back style="margin-top:12px">تمام</button>
+ <div class="foot">الصلاة على النبي ﷺ</div>
+</div>
+
+<div class="pg" id="pg-all">
+ <div class="hd"><button class="back" type="button" data-back>›</button><div class="t">كل الصلوات</div><div class="sp"></div></div>
+ <div class="listhead"><span>الصلوات</span><b id="cnt"></b></div>
+ <div class="list" id="list"></div>
+</div>
+
+<div class="pg" id="pg-friday">
+ <div class="hd"><button class="back" type="button" data-back>›</button><div class="t">ليلة الجمعة</div><div class="sp"></div></div>
+ <div class="moon"></div>
+ <h1 class="fh1">تذكير الليلة الزهراء</h1><div class="fsm">ليلة الجمعة</div>
+ <p class="fp">من بعد مغرب الخميس، 10 مرات<br>كل ساعة يطلع الصوت</p>
+ <div class="fcd" id="jcd" hidden><div class="l">باقي على التذكير القادم</div><b id="jcdt">--</b><small id="jcdn"></small></div>
+ <div class="fbox"><div class="r"><span>يبدأ</span><b>بعد مغرب الخميس</b></div><div class="r"><span>عدد المرات</span><b>10 مرات</b></div><div class="r"><span>التكرار</span><b>كل ساعة</b></div><div class="r"><span>الصوت</span><b>الشيخ الشعراوي</b></div></div>
+ <div class="panel"><label class="sw"><span>تشغيل ليلة الجمعة</span><input type="checkbox" id="jon" checked></label><div class="tm"><label>وقت المغرب <input type="time" id="jm" value="18:00"></label></div></div>
+ <button class="btn" id="fgo" type="button">شغّل التذكير</button>
+ <div class="note" id="fmsg"></div>
+ <div class="foot">الصلاة على النبي ﷺ</div>
+</div>
+
+<div class="pg" id="pg-books">
+ <div class="hd"><button class="back" type="button" data-back>›</button><div class="t">الكتب</div><div class="sp"></div></div>
+ <div class="panel" id="bookp">
+<button class="bkcard" type="button" data-b="b1"><i>📖</i><span><b>أوراد وأحزاب العارفين</b><small>الشيخ صلاح حامد (المحب الصغير)</small></span></button>
+<button class="bkcard" type="button" data-b="b2"><i>📖</i><span><b>أحزاب المحب الصغير</b><small>الشيخ صلاح حامد</small></span></button>
+</div>
+</div>
+
+<div class="pg" id="pg-theme">
+ <div class="hd"><button class="back" type="button" data-back>›</button><div class="t">اللون</div><div class="sp"></div></div>
+ <button class="thm" type="button" data-th="emerald"><i style="background:linear-gradient(1.9deg,#04180c,#1d6b3a)"></i><span><b>زمردي ملكي</b><small>الافتراضي</small></span></button>
+ <button class="thm" type="button" data-th="night"><i style="background:linear-gradient(1.9deg,#0a1230,#27358a)"></i><span><b>سكون ليلي</b></span></button>
+ <button class="thm" type="button" data-th="light"><i style="background:linear-gradient(1.9deg,#f6efe2,#cfe3d4)"></i><span><b>نهاري هادئ</b></span></button>
+</div>
+
+<div class="pg" id="pg-set">
+ <div class="hd"><button class="back" type="button" data-back>›</button><div class="t">الإعدادات</div><div class="sp"></div></div>
+ <div class="panel">
+  <div class="sec">ترتيب الصلوات</div>
+  <div class="seg" id="seg"><button type="button" data-v="seq">بالتسلسل</button><button type="button" data-v="rnd">عشوائي</button></div>
+  <select id="order" class="hsel" aria-label="الترتيب"><option value="seq">بالتسلسل</option><option value="rnd">عشوائي</option></select>
+  <div class="sec">التنبيهات</div>
+  <label class="sw"><span>صوت تنبيه</span><input type="checkbox" id="snd" checked></label>
+  <label class="sw"><span>اهتزاز</span><input type="checkbox" id="vib" checked></label>
+  <label class="sw"><span>إبقاء الشاشة مفتوحة</span><input type="checkbox" id="wake"></label>
+  <label class="sw"><span>إشعار على الموبايل</span><input type="checkbox" id="ntf"></label>
+  <label class="sw"><span>ساعة استجابة (الأربعاء والجمعة، العصر إلى المغرب)</span><input type="checkbox" id="ion" checked></label>
+  <div class="tm"><label>وقت العصر <input type="time" id="ia" value="15:00"></label></div>
+ </div>
+ <div class="panel"><div class="sec" style="margin-top:0">عن البرنامج</div><div class="note" style="text-align:right;margin:0">صلوات الفتوحات على نبينا سيد السادات ﷺ — الإصدار 1.17<br>الأذان: تسجيل Aaqib Azeez (Atcovi) من ويكيميديا كومنز، رخصة CC BY-SA 4.0.</div></div>
+</div>
+
+<div class="pg" id="pg-prayer">
+ <div class="hd"><button class="back" type="button" data-back>›</button><div class="t">مواقيت الصلاة</div><div class="sp"></div></div>
+ <div class="pcity"><div><b id="pcn">اختر مدينتك</b><small id="pcm"></small></div><button type="button" data-go="city">تغيير</button></div>
+ <div id="plist"></div>
+ <div id="pcd" hidden></div>
+ <div class="note">الجرس: الأذان يطلع في وقت الصلاة حتى لو البرنامج مقفول، أو صامت. المواقيت بتتحدث كل ما تفتح البرنامج.</div>
+</div>
+
+<div class="pg" id="pg-city">
+ <div class="hd"><button class="back" type="button" data-back>›</button><div class="t">اختر المدينة</div><div class="sp"></div></div>
+ <input id="cq" type="text" placeholder="اكتب اسم المدينة أو القرية" autocomplete="off">
+ <button class="btn2" id="cgps" type="button">استخدم موقعي الحالي</button>
+ <button class="btn2" id="cfix" type="button" hidden>فتح الإعدادات</button>
+ <div id="cres"></div>
+ <div class="note" id="cmsg2"></div>
+</div>
+
+@@RD@@
+<div id="ov"><div id="ovpost"></div><div class="ovbtns"><button class="btn" id="shov">صلّي على البشير وشاركها في الخير</button><button class="btn" id="close">حسنا</button></div></div>
+<nav id="bbar"><button type="button" data-go="main" data-pg="main"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>الرئيسية</span></button><button type="button" data-go="mine" data-pg="mine"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.5-7 10-7 10z"/></svg><span>صلواتي</span></button><button type="button" data-go="all" data-pg="all"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg><span>الصلوات</span></button><button type="button" data-go="friday" data-pg="friday"><svg viewBox="0 0 24 24"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/></svg><span>الجمعة</span></button><button type="button" data-go="books" data-pg="books"><svg viewBox="0 0 24 24"><path d="M4 5h7a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-7"/><path d="M20 5v12h-7"/></svg><span>الكتب</span></button><button type="button" data-go="theme" data-pg="theme"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg><span>الألوان</span></button><button type="button" data-go="set" data-pg="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span>الإعدادات</span></button><button type="button" data-go="prayer" data-pg="prayer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg><span>المواقيت</span></button></nav>

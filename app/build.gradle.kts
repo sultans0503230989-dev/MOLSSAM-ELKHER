@@ -1,7 +1,12 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
+
+// Signing for release builds: env variables or gradle.properties (no secrets in the repo).
+//   SALAWAT_KEYSTORE, SALAWAT_KEYSTORE_PASSWORD, SALAWAT_KEY_ALIAS (default salawat), SALAWAT_KEY_PASSWORD (default = keystore password)
+fun prop(name: String): String? = System.getenv(name) ?: (project.findProperty(name) as String?)
+val ksPath = prop("SALAWAT_KEYSTORE")
+
 android {
     namespace = "com.salawat.reminder"
     compileSdk = 34
@@ -9,12 +14,30 @@ android {
         applicationId = "com.salawat.reminder"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 98
+        versionName = "1.65"
+    }
+    signingConfigs {
+        if (ksPath != null) {
+            create("release") {
+                storeFile = file(ksPath)
+                storePassword = prop("SALAWAT_KEYSTORE_PASSWORD")
+                keyAlias = prop("SALAWAT_KEY_ALIAS") ?: "salawat"
+                keyPassword = prop("SALAWAT_KEY_PASSWORD") ?: prop("SALAWAT_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            proguardFiles("proguard-rules.pro")
+            if (ksPath != null) signingConfig = signingConfigs.getByName("release")
+        }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
     }
-    kotlinOptions { jvmTarget = "17" }
+    lint { abortOnError = false; checkReleaseBuilds = false }
+    androidResources { noCompress += listOf("mp3", "ttf") }
 }

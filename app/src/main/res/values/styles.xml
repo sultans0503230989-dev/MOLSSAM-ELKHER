@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<style name="Fade" parent="@android:style/Animation.Activity">
+<item name="android:activityOpenEnterAnimation">@anim/f_in</item><item name="android:activityOpenExitAnimation">@anim/f_hold</item>
+<item name="android:activityCloseEnterAnimation">@anim/f_hold</item><item name="android:activityCloseExitAnimation">@anim/f_out</item>
+<item name="android:taskOpenEnterAnimation">@anim/f_in</item><item name="android:taskOpenExitAnimation">@anim/f_hold</item>
+<item name="android:taskCloseEnterAnimation">@anim/f_hold</item><item name="android:taskCloseExitAnimation">@anim/f_out</item>
+<item name="android:taskToFrontEnterAnimation">@anim/f_in</item><item name="android:taskToFrontExitAnimation">@anim/f_hold</item>
+<item name="android:taskToBackEnterAnimation">@anim/f_hold</item><item name="android:taskToBackExitAnimation">@anim/f_out</item>
+<item name="android:wallpaperOpenEnterAnimation">@anim/f_in</item><item name="android:wallpaperCloseExitAnimation">@anim/f_out</item>
+</style>
+<style name="App" parent="@android:style/Theme.DeviceDefault.NoActionBar"><item name="android:windowAnimationStyle">@style/Fade</item><item name="android:windowBackground">@color/bg</item><item name="android:windowSplashScreenBackground">@color/bg</item><item name="android:windowSplashScreenAnimationDuration">0</item></style>
+<style name="CardAnim" parent="@android:style/Animation.Activity">
+<item name="android:activityOpenEnterAnimation">@anim/f_hold</item><item name="android:activityOpenExitAnimation">@anim/f_hold</item>
+<item name="android:activityCloseEnterAnimation">@anim/f_hold</item><item name="android:activityCloseExitAnimation">@anim/f_out</item>
+<item name="android:taskOpenEnterAnimation">@anim/f_hold</item><item name="android:taskOpenExitAnimation">@anim/f_hold</item>
+<item name="android:taskCloseEnterAnimation">@anim/f_hold</item><item name="android:taskCloseExitAnimation">@anim/f_out</item>
+<item name="android:taskToFrontEnterAnimation">@anim/f_hold</item><item name="android:taskToFrontExitAnimation">@anim/f_hold</item>
+<item name="android:taskToBackEnterAnimation">@anim/f_hold</item><item name="android:taskToBackExitAnimation">@anim/f_out</item>
+</style>
+<!-- 80: شاشة الكارت سطح كامل لوحده: مش شفافة، وخلفيتها لون البرنامج الغامق، والدخول مافيهوش تلاشي
+     (لو دخلت بتلاشي بيبان اللي وراها لحظة). مفيش أي حاجة من البرنامج بتبان تحت الكارت أو وراه. -->
+<style name="Card" parent="@android:style/Theme.DeviceDefault.NoActionBar"><item name="android:windowBackground">@color/bg</item><item name="android:windowShowWallpaper">false</item><item name="android:backgroundDimEnabled">false</item><item name="android:windowAnimationStyle">@style/CardAnim</item></style>
+</resources>

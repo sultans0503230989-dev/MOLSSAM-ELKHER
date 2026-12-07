@@ -1,0 +1,6 @@
+-keep class com.salawat.reminder.MainActivity$Br { @android.webkit.JavascriptInterface <methods>; }
+-keep class * extends android.app.Activity
+-keep class * extends android.content.BroadcastReceiver
+-keep class * extends android.content.ContentProvider
+-keepattributes *Annotation*
+-dontwarn **
